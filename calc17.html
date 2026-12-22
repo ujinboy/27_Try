@@ -258,8 +258,22 @@ tr.pending td { background: #fafafa; color: #888; }
     });
   }
 
+  /* 고려대: (국 + 수×w + 탐합×t) ÷ 반영합계 × 1000 − 영어감점 − 한국사감점 (요강 p.17~18, 수능 100% 전형)
+     탐구 변환점수 미공지 -> 2027 통합 변표로 가정(추정). 자연·의학 과탐 과목당 변환점수 3% 가산 */
+  function korea(inp, D) {
+    var T = D.tables.unified, q = inp.inquiry;
+    var ENG = [0, 3, 6, 9, 12, 15, 18, 21, 24], HIS = [0, 0, 0, 0, 0.2, 0.4, 0.6, 0.8, 2.0];
+    var cfg = [["인문·가정교육·간호·체능", 1.0, 0.8, 560, false], ["자연·의학(가정교육·간호 제외)", 1.2, 1.0, 640, true]];
+    return cfg.map(function (c) {
+      var t = 0;
+      q.slice(0, 2).forEach(function (x) { t += look(T, x.pct) * (c[4] && sci(x) ? 1.03 : 1); });
+      var s = (inp.kor.std + inp.mat.std * c[1] + t * c[2]) / c[3] * 1000 - g(ENG, inp.eng.grade) - g(HIS, inp.his.grade);
+      return { u: "고려대", unit: c[0], lo: s, hi: s, max: 1000, level: LEVEL.EST,
+        note: "고려대 탐구 변환점수 미공지: 2027 통합 변표로 가정한 추정값(공지 후 교체)" + (c[4] ? ". 과탐 과목당 3% 가산" : "") };
+    });
+  }
+
   var PENDING = [
-    ["고려대", "계산식 미입력, 탐구 변표 미발표"],
     ["연세대", "계산식 미입력 (변표는 발표됨, 학생부 50점 별도)"],
     ["성균관대", "계산식 미입력, 탐구 변표 미발표"],
     ["서강대", "계산식 미입력, 탐구 변표 미발표"],
@@ -277,7 +291,7 @@ tr.pending td { background: #fafafa; color: #888; }
     var err = validate(inp);
     if (err.length) return { errors: err, rows: [] };
     var rows = [];
-    var calc = { "경희대": khu, "건국대": konkuk, "국민대": kookmin, "한국외대": hufs, "한양대": hanyang };
+    var calc = { "고려대": korea, "경희대": khu, "건국대": konkuk, "국민대": kookmin, "한국외대": hufs, "한양대": hanyang };
     D.univs.forEach(function (u) {
       if (u === "연세대") {
         var y = yonsei(inp);
