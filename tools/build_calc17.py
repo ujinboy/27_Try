@@ -36,6 +36,7 @@ def main():
         "konkuk": load("konkuk.json"),
         "unified": load("unified.json", "general_social_science"),
         "hufs_partial": load("hufs_partial.json"),
+        "stdmax": load("stdmax2027.json", "max"),
     }
     for k in ("khu", "konkuk", "unified"):
         check_full(tables[k], k)
