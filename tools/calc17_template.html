@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2027 정시 환산 계산기 (17개교)</title>
+<style>
+body { font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; margin: 0; padding: 14px; background: #f5f6f8; color: #222; font-size: 14px; }
+a { color: #1f4e79; }
+h1 { font-size: 18px; margin: 4px 0 8px; }
+h2 { font-size: 15px; margin: 0 0 8px; }
+.box { background: #fff; border: 1px solid #d0d4da; border-radius: 4px; padding: 10px 12px; margin-bottom: 12px; }
+.privacy { border-left: 4px solid #2e7d32; background: #f3faf3; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 10px; }
+.row-title { grid-column: 1 / -1; font-weight: bold; color: #1f4e79; margin-top: 6px; }
+label { display: block; font-size: 12px; color: #555; margin-bottom: 2px; }
+input, select { width: 100%; box-sizing: border-box; padding: 6px; font: inherit; border: 1px solid #b8bec7; border-radius: 4px; background: #fff; }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+button, .filebtn { font: inherit; cursor: pointer; border: 1px solid #1f4e79; background: #fff; color: #1f4e79; border-radius: 4px; padding: 7px 14px; }
+button.primary { background: #1f4e79; color: #fff; }
+button.warn { border-color: #b23; color: #b23; }
+input[type=file] { display: none; }
+details summary { cursor: pointer; font-weight: bold; color: #1f4e79; }
+details ol, details ul { margin: 8px 0 0 0; padding-left: 20px; line-height: 1.6; }
+code { background: #eef1f5; padding: 1px 4px; border-radius: 3px; }
+.msg { margin-top: 8px; font-size: 13px; }
+.msg.err { color: #b23; }
+.msg.ok { color: #2e7d32; }
+.wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; background: #fff; }
+th, td { border: 1px solid #d0d4da; padding: 6px 8px; vertical-align: top; text-align: left; }
+thead th { background: #1f4e79; color: #fff; white-space: nowrap; }
+td.univ { font-weight: bold; color: #1f4e79; white-space: nowrap; }
+td.score { white-space: nowrap; font-variant-numeric: tabular-nums; }
+td.note { color: #666; font-size: 12px; min-width: 160px; }
+tr.pending td { background: #fafafa; color: #888; }
+.badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; color: #fff; white-space: nowrap; }
+.b-ok { background: #2e7d32; } .b-range { background: #ef6c00; } .b-est { background: #8e24aa; } .b-need { background: #c62828; } .b-wait { background: #9e9e9e; }
+.small { font-size: 12px; color: #666; line-height: 1.6; }
+</style>
+</head>
+<body>
+<a href="index.html">&larr; 목록</a>
+<h1>2027 정시 환산 계산기 (17개교)</h1>
+
+<div class="box privacy">
+  <b>개인정보 안내</b><br>
+  입력한 성적은 이 기기의 브라우저 안에서만 계산되고 서버로 전송되지 않습니다. 이 페이지에는 누구의 성적도 들어 있지 않습니다.
+  성적 파일에는 이름, 학교, 수험번호를 넣지 않으며, 점수와 등급만 저장됩니다.
+</div>
+
+<div class="box">
+  <h2>1. 성적 입력</h2>
+  <div class="grid">
+    <div class="row-title">국어</div>
+    <div><label>선택과목</label><select id="kor_sub"><option>화법과 작문</option><option>언어와 매체</option></select></div>
+    <div><label>표준점수</label><input id="kor_std" type="number" inputmode="decimal" min="50" max="200"></div>
+    <div><label>백분위</label><input id="kor_pct" type="number" inputmode="decimal" min="0" max="100"></div>
+    <div class="row-title">수학</div>
+    <div><label>선택과목</label><select id="mat_sub"><option>확률과 통계</option><option>미적분</option><option>기하</option></select></div>
+    <div><label>표준점수</label><input id="mat_std" type="number" inputmode="decimal" min="50" max="200"></div>
+    <div><label>백분위</label><input id="mat_pct" type="number" inputmode="decimal" min="0" max="100"></div>
+    <div class="row-title">영어 / 한국사 (등급)</div>
+    <div><label>영어 등급</label><select id="eng_grade"></select></div>
+    <div><label>한국사 등급</label><select id="his_grade"></select></div>
+    <div class="row-title">탐구 1</div>
+    <div><label>구분</label><select id="q1_type"><option>사회탐구</option><option>과학탐구</option></select></div>
+    <div><label>과목명 (선택)</label><input id="q1_sub" type="text" maxlength="20"></div>
+    <div><label>표준점수 (선택)</label><input id="q1_std" type="number" inputmode="decimal" min="0" max="100"></div>
+    <div><label>백분위</label><input id="q1_pct" type="number" inputmode="decimal" min="0" max="100"></div>
+    <div class="row-title">탐구 2</div>
+    <div><label>구분</label><select id="q2_type"><option>사회탐구</option><option>과학탐구</option></select></div>
+    <div><label>과목명 (선택)</label><input id="q2_sub" type="text" maxlength="20"></div>
+    <div><label>표준점수 (선택)</label><input id="q2_std" type="number" inputmode="decimal" min="0" max="100"></div>
+    <div><label>백분위</label><input id="q2_pct" type="number" inputmode="decimal" min="0" max="100"></div>
+  </div>
+  <div class="small" style="margin-top:6px">탐구 표준점수는 국민대 계산에만 쓰입니다. 나머지 대학은 백분위로 대학 변환표를 조회합니다.</div>
+  <div class="btns">
+    <button class="primary" id="btnSave">성적 파일 저장</button>
+    <label class="filebtn" for="fileIn">성적 파일 불러오기</label>
+    <input type="file" id="fileIn" accept=".json,application/json">
+    <button class="warn" id="btnClear">입력 지우기</button>
+  </div>
+  <div class="msg" id="msg"></div>
+</div>
+
+<div class="box">
+  <details open>
+    <summary>성적 파일 저장·불러오기 방법</summary>
+    <ol>
+      <li>위 입력란에 성적을 입력합니다.</li>
+      <li><b>성적 파일 저장</b> 버튼을 누르면 <code>27_try_성적파일.json</code> 파일이 내려받아집니다.
+        <ul>
+          <li>PC: 브라우저의 다운로드 폴더에 저장됩니다.</li>
+          <li>폰: 파일 앱(또는 내 파일)의 <b>다운로드</b> 폴더에서 찾을 수 있습니다. 저장 위치를 묻는 창이 뜨면 원하는 폴더를 고르세요.</li>
+        </ul>
+      </li>
+      <li>다음에 계산기를 열면 <b>성적 파일 불러오기</b>를 눌러 그 파일을 선택합니다. 입력란이 자동으로 채워지고 바로 계산됩니다.</li>
+      <li>파일은 메모장 등으로 열면 점수와 등급만 보입니다. 이름과 수험번호는 들어 있지 않습니다.</li>
+      <li>성적표·학교생활기록부의 어떤 값을 어디에 넣는지는 <a href="https://github.com/ujinboy/27_Try/blob/feat/baechi-html/%EC%84%B1%EC%A0%81%EC%9E%85%EB%A0%A5%EA%B0%80%EC%9D%B4%EB%93%9C.md" target="_blank" rel="noopener">성적 입력 가이드</a>를 참고하세요.</li>
+    </ol>
+    <div class="small" style="margin-top:8px">
+      이 브라우저에는 입력값이 자동으로 임시 저장되어 다시 열 때 복원됩니다. 공용 기기라면 사용 후 <b>입력 지우기</b>를 누르세요.
+      브라우저 설정이나 사용 환경에 따라 임시 저장이 지워질 수 있으므로, 성적 파일을 따로 저장해 두는 것이 안전합니다.
+    </div>
+  </details>
+</div>
+
+<div class="box">
+  <h2>2. 환산 결과</h2>
+  <div class="small" style="margin-bottom:8px">
+    환산점수는 대학마다 만점과 반영 방식이 달라 <b>대학 간에 직접 비교할 수 없습니다</b>. 각 대학의 합격선과만 비교하세요.
+    상태: <span class="badge b-ok">확정</span> 요강 식 + 공식 변표 &nbsp;
+    <span class="badge b-range">범위</span> 변표 일부 미확보 &nbsp;
+    <span class="badge b-est">추정</span> 대학 산출식 미공지 &nbsp;
+    <span class="badge b-need">입력 필요</span> &nbsp;
+    <span class="badge b-wait">준비 중</span>
+  </div>
+  <div id="result"></div>
+</div>
+
+<footer class="small">탐구 변환표준점수: 건국대·경희대 공식표, 한국외대 일부 구간, 통합표(2027 신입학 정시). 계산 결과는 참고용이며 최종 지원 전 대학 공지를 확인하세요.</footer>
+
+<script>
+__ENGINE__
+</script>
+<script>
+const DATA = __DATA__;
+const KEY = "calc17_input_v1";
+const $ = id => document.getElementById(id);
+let record = null;  // 불러온 파일의 학생부 항목 (계산 미사용, 다시 저장할 때 보존)
+
+["eng_grade", "his_grade"].forEach(id => {
+  let h = '<option value="">선택</option>';
+  for (let i = 1; i <= 9; i++) h += '<option value="' + i + '">' + i + "등급</option>";
+  $(id).innerHTML = h;
+});
+
+function num(id) { const v = $(id).value.trim(); return v === "" ? null : Number(v); }
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function setMsg(t, cls) { const m = $("msg"); m.textContent = t || ""; m.className = "msg " + (cls || ""); }
+
+function readForm() {
+  return {
+    kor: { subject: $("kor_sub").value, std: num("kor_std"), pct: num("kor_pct"), grade: null },
+    mat: { subject: $("mat_sub").value, std: num("mat_std"), pct: num("mat_pct"), grade: null },
+    eng: { grade: num("eng_grade") }, his: { grade: num("his_grade") },
+    inquiry: [1, 2].map(i => ({ type: $("q" + i + "_type").value, subject: $("q" + i + "_sub").value, std: num("q" + i + "_std"), pct: num("q" + i + "_pct"), grade: null })),
+    record: record
+  };
+}
+function writeForm(inp) {
+  const set = (id, v) => { $(id).value = v === null || v === undefined ? "" : v; };
+  const setSel = (id, v) => { const el = $(id); if ([...el.options].some(o => o.value === String(v) || o.text === String(v))) el.value = String(v); };
+  setSel("kor_sub", inp.kor.subject); set("kor_std", inp.kor.std); set("kor_pct", inp.kor.pct);
+  setSel("mat_sub", inp.mat.subject); set("mat_std", inp.mat.std); set("mat_pct", inp.mat.pct);
+  set("eng_grade", inp.eng.grade); set("his_grade", inp.his.grade);
+  inp.inquiry.forEach((q, k) => { const i = k + 1; setSel("q" + i + "_type", q.type); set("q" + i + "_sub", q.subject); set("q" + i + "_std", q.std); set("q" + i + "_pct", q.pct); });
+  record = inp.record || null;
+}
+
+function fmt(x) { return x.toFixed(3); }
+function badge(level) {
+  const c = { "확정": "b-ok", "범위": "b-range", "추정": "b-est", "입력 필요": "b-need", "준비 중": "b-wait" }[level] || "b-wait";
+  return '<span class="badge ' + c + '">' + esc(level) + "</span>";
+}
+function render() {
+  const inp = readForm();
+  const res = Calc17.compute(inp, DATA);
+  const box = $("result");
+  if (res.errors.length) {
+    box.innerHTML = '<div class="small">입력 필요: ' + esc(res.errors.join(", ")) + "</div>";
+    return;
+  }
+  let h = '<div class="wrap"><table><thead><tr><th>대학</th><th>모집단위(계열)</th><th>환산점수</th><th>상태</th><th>비고</th></tr></thead><tbody>';
+  let prev = "";
+  res.rows.forEach(r => {
+    const pending = r.lo === null;
+    const score = pending ? "-" : (r.lo === r.hi ? fmt(r.lo) : fmt(r.lo) + " ~ " + fmt(r.hi)) + " / " + r.max;
+    h += '<tr class="' + (r.level === "준비 중" ? "pending" : "") + '"><td class="univ">' + (r.u === prev ? "" : esc(r.u)) + "</td><td>" + esc(r.unit) +
+      '</td><td class="score">' + score + "</td><td>" + badge(r.level) + '</td><td class="note">' + esc(r.note) + "</td></tr>";
+    prev = r.u;
+  });
+  box.innerHTML = h + "</tbody></table></div>";
+}
+
+function persist() { try { localStorage.setItem(KEY, JSON.stringify(Calc17.toFile(readForm()))); } catch (e) { /* 저장소 사용 불가 */ } }
+function onChange() { persist(); render(); }
+
+document.querySelectorAll("input, select").forEach(el => { if (el.type !== "file") el.addEventListener("input", onChange); });
+
+$("btnSave").onclick = () => {
+  const inp = readForm();
+  const bad = Calc17.validate(inp);
+  if (bad.length) { setMsg("입력이 비어 있습니다: " + bad.join(", ") + ". 그래도 저장하려면 빈 값은 비어 있는 채로 저장됩니다.", "err"); }
+  const blob = new Blob([JSON.stringify(Calc17.toFile(inp), null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = Calc17.FILE_NAME;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  if (!bad.length) setMsg(Calc17.FILE_NAME + " 파일을 저장했습니다. 다운로드 폴더를 확인하세요.", "ok");
+};
+$("fileIn").addEventListener("change", e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    try {
+      writeForm(Calc17.fromFile(JSON.parse(rd.result)));
+      setMsg("성적 파일을 불러왔습니다.", "ok");
+      onChange();
+    } catch (err) { setMsg("불러오지 못했습니다: " + err.message, "err"); }
+  };
+  rd.onerror = () => setMsg("파일을 읽지 못했습니다.", "err");
+  rd.readAsText(f, "utf-8");
+  e.target.value = "";
+});
+$("btnClear").onclick = () => {
+  document.querySelectorAll("input:not([type=file])").forEach(el => { el.value = ""; });
+  document.querySelectorAll("select").forEach(el => { el.selectedIndex = 0; });
+  record = null;
+  try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ }
+  setMsg("입력을 지웠습니다.", "ok");
+  render();
+};
+
+try { const s = localStorage.getItem(KEY); if (s) writeForm(Calc17.fromFile(JSON.parse(s))); } catch (e) { /* ignore */ }
+render();
+</script>
+</body>
+</html>
