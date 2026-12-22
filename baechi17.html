@@ -24,17 +24,17 @@ button { font: inherit; cursor: pointer; }
 .chips button[aria-pressed="true"] small { color: #cfd9e4; }
 .chips button.clear { border-style: dashed; color: #666; }
 .status { color: #666; font-size: 12px; margin-top: 4px; }
-.wrap { overflow: auto; max-height: calc(100vh - 40px); background: #fff; border: 1px solid #d0d4da; }
-table { border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%; }
-th, td { border-right: 1px solid #d0d4da; border-bottom: 1px solid #d0d4da; vertical-align: top; padding: 4px 6px; }
-thead th { background: #1f4e79; color: #fff; position: sticky; top: 0; z-index: 2; white-space: nowrap; }
-thead th:first-child { left: 0; z-index: 3; }
-th.score { background: #e8eef5; white-space: nowrap; text-align: center; min-width: 70px; position: sticky; left: 0; z-index: 1; }
-td { min-width: 150px; max-width: 280px; }
+.wrap { overflow-y: auto; overflow-x: hidden; max-height: calc(100vh - 40px); background: #fff; border: 1px solid #d0d4da; }
+table { border-collapse: separate; border-spacing: 0; width: 100%; table-layout: fixed; }
+th, td { border-right: 1px solid #d0d4da; border-bottom: 1px solid #d0d4da; vertical-align: top; padding: 6px 8px; }
+thead th { background: #1f4e79; color: #fff; position: sticky; top: 0; z-index: 2; }
+thead th:first-child { width: 92px; font-size: 12px; }
+th.score { background: #e8eef5; text-align: center; vertical-align: middle; }
 td.empty { background: #fafafa; }
-.blk + .blk { margin-top: 6px; }
+.cards { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: flex-start; }
+.blk { flex: 0 1 auto; min-width: 120px; max-width: 100%; padding: 2px 8px; border-left: 3px solid #b7c9dc; background: #f8fafc; }
 .univ { font-weight: bold; color: #1f4e79; }
-.major { padding-left: 6px; line-height: 1.45; }
+.major { padding-left: 4px; line-height: 1.45; }
 .none { padding: 20px; color: #777; background: #fff; border: 1px solid #d0d4da; }
 footer { color: #888; font-size: 11px; margin-top: 10px; }
 </style>
@@ -66,15 +66,23 @@ DATA.groups.forEach(k => {
 function esc(s) {
   return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
+// apply the 군's selection, merge blocks of the same university, order by DATA.univs
 function keep(k, blocks) {
-  return sel[k].size ? blocks.filter(b => sel[k].has(b.u)) : blocks;
+  const byU = new Map();
+  blocks.forEach(b => {
+    if (sel[k].size && !sel[k].has(b.u)) return;
+    if (!byU.has(b.u)) byU.set(b.u, { u: b.u, m: [] });
+    byU.get(b.u).m.push(...b.m);
+  });
+  const idx = u => DATA.univs.indexOf(u);
+  return [...byU.values()].sort((a, b) => idx(a.u) - idx(b.u));
 }
 function blk(b) {
   return '<div class="blk"><div class="univ">[' + esc(b.u) + ']</div>' +
     b.m.map(m => '<div class="major">' + esc(m) + "</div>").join("") + "</div>";
 }
 function td(blocks) {
-  return blocks.length ? "<td>" + blocks.map(blk).join("") + "</td>" : '<td class="empty"></td>';
+  return blocks.length ? '<td><div class="cards">' + blocks.map(blk).join("") + "</div></td>" : '<td class="empty"></td>';
 }
 
 function chipRow(k, label) {
@@ -91,23 +99,18 @@ function statusText(ks) {
   return ks.map(k => k + "군: " + (sel[k].size ? [...sel[k]].join(", ") : "전체")).join(" / ");
 }
 
-// one 군: per band, visible blocks packed left
+// one 군: one cell per band holding all universities (no per-university columns)
 function groupView(k) {
   const g = DATA.G[k];
   const rows = [];
   g.rows.forEach((r, i) => {
-    const blocks = g.cells[i].flatMap(c => keep(k, c));
+    const blocks = keep(k, g.cells[i].flat());
     if (blocks.length) rows.push([r, blocks]);
   });
   if (!rows.length) return '<div class="none">선택한 대학의 ' + k + "군 배치 정보가 없습니다.</div>";
-  const n = Math.max(...rows.map(x => x[1].length));
-  let h = '<div class="wrap"><table><thead><tr><th>국/수/탐 누적 백분위평균</th>';
-  for (let j = 0; j < n; j++) h += "<th>대학 " + (j + 1) + "</th>";
-  h += "</tr></thead><tbody>";
+  let h = '<div class="wrap"><table><thead><tr><th>국/수/탐 누적 백분위평균</th><th>' + k + "군</th></tr></thead><tbody>";
   rows.forEach(([r, blocks]) => {
-    h += '<tr><th class="score">' + esc(r) + "</th>";
-    for (let j = 0; j < n; j++) h += td(blocks[j] ? [blocks[j]] : []);
-    h += "</tr>";
+    h += '<tr><th class="score">' + esc(r) + "</th>" + td(blocks) + "</tr>";
   });
   return h + "</tbody></table></div>";
 }
@@ -118,7 +121,7 @@ function integView() {
   DATA.groups.forEach(k => {
     per[k] = {};
     const g = DATA.G[k];
-    g.rows.forEach((r, i) => { per[k][r] = g.cells[i].flatMap(c => keep(k, c)); });
+    g.rows.forEach((r, i) => { per[k][r] = keep(k, g.cells[i].flat()); });
   });
   const rows = DATA.bands.filter(r => DATA.groups.some(k => (per[k][r] || []).length));
   if (!rows.length) return '<div class="none">선택한 대학의 배치 정보가 없습니다.</div>';
