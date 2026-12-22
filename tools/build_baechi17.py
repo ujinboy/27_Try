@@ -17,6 +17,13 @@ TEMPLATE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "baechi17_te
 UNIVS = ["고려대", "연세대", "성균관대", "한양대", "한국외대", "중앙대", "서강대", "경희대", "서울시립대",
          "동국대", "건국대", "홍익대", "서울과기대", "숭실대", "세종대", "광운대", "국민대"]
 GROUPS = ["가", "나", "다"]
+# 입시요강 탭: 정시분석랩 대학 페이지 링크만 저장 (페이지 본문은 수집하지 않음)
+YOGANG_BASE = "https://jungsie.com/data/univ/"
+YOGANG_SLUG = {"고려대": "korea", "연세대": "yonsei", "성균관대": "skku", "한양대": "hanyang",
+               "한국외대": "hufs", "중앙대": "cau", "서강대": "sogang", "경희대": "khu",
+               "서울시립대": "uos", "동국대": "dongguk", "건국대": "konkuk", "홍익대": "hongik",
+               "서울과기대": "seoultech", "숭실대": "soongsil", "세종대": "sejong",
+               "광운대": "kwangwoon", "국민대": "kookmin"}
 
 
 def open_wb(path):
@@ -107,7 +114,8 @@ def main():
     grids = {k: read_grid(wb[f"{k}군_그리드"]) for k in GROUPS}
     n = verify(wb, grids)
     bands = sorted({r for g in grids.values() for r in g["rows"]}, key=band_key)
-    data = {"univs": UNIVS, "groups": GROUPS, "bands": bands, "G": grids}
+    yogang = [{"u": u, "url": YOGANG_BASE + YOGANG_SLUG[u]} for u in UNIVS]
+    data = {"univs": UNIVS, "groups": GROUPS, "bands": bands, "G": grids, "yogang": yogang}
     js = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 
     with open(TEMPLATE, encoding="utf-8") as f:

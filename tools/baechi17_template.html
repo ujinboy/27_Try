@@ -37,6 +37,12 @@ td.empty { background: #fafafa; }
 .major { padding-left: 4px; line-height: 1.45; }
 .none { padding: 20px; color: #777; background: #fff; border: 1px solid #d0d4da; }
 footer { color: #888; font-size: 11px; margin-top: 10px; }
+.src { color: #555; margin-bottom: 8px; }
+.ylist { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
+a.ycard { display: block; background: #fff; border: 1px solid #d0d4da; border-left: 4px solid #1f4e79; border-radius: 4px; padding: 8px 10px; color: inherit; text-decoration: none; }
+a.ycard:hover { border-color: #1f4e79; }
+a.ycard b { display: block; color: #1f4e79; margin-bottom: 2px; }
+a.ycard span { color: #888; font-size: 11px; word-break: break-all; }
 </style>
 </head>
 <body>
@@ -50,7 +56,7 @@ footer { color: #888; font-size: 11px; margin-top: 10px; }
 <footer>source: __SOURCE__</footer>
 <script>
 const DATA = __DATA__;
-const TABS = ["가", "나", "다", "통합"];
+const TABS = ["가", "나", "다", "통합", "입시요강"];
 const sel = { "가": new Set(), "나": new Set(), "다": new Set() };
 let tab = "가";
 
@@ -136,6 +142,16 @@ function integView() {
   return h + "</tbody></table></div>";
 }
 
+// 입시요강: 대학별 정시분석랩 페이지 링크 목록 (출처 표기, 본문 미수록)
+function yogangView() {
+  let h = '<div class="src">출처: 정시분석랩 (jungsie.com) - 대학별 입시요강 페이지 링크. 내용은 각 링크에서 확인.</div><div class="ylist">';
+  DATA.yogang.forEach(y => {
+    h += '<a class="ycard" href="' + esc(y.url) + '" target="_blank" rel="noopener">' +
+      '<b>' + esc(y.u) + '</b><span>' + esc(y.url) + '</span></a>';
+  });
+  return h + "</div>";
+}
+
 function writeHash() {
   const p = ["tab=" + encodeURIComponent(tab)];
   DATA.groups.forEach(k => { if (sel[k].size) p.push(encodeURIComponent(k) + "=" + [...sel[k]].map(encodeURIComponent).join(",")); });
@@ -162,8 +178,16 @@ function readHash() {
 
 function render() {
   document.getElementById("tabs").innerHTML = TABS.map(t =>
-    '<button role="tab" data-tab="' + t + '" aria-selected="' + (t === tab) + '">' + (t === "통합" ? t : t + "군") + "</button>").join("");
+    '<button role="tab" data-tab="' + t + '" aria-selected="' + (t === tab) + '">' + (t === "통합" || t === "입시요강" ? t : t + "군") + "</button>").join("");
+  if (tab === "입시요강") {
+    document.getElementById("filter").style.display = "none";
+    document.getElementById("filter").innerHTML = "";
+    document.getElementById("view").innerHTML = yogangView();
+    writeHash();
+    return;
+  }
   const ks = tab === "통합" ? DATA.groups : [tab];
+  document.getElementById("filter").style.display = "";
   document.getElementById("filter").innerHTML =
     ks.map(k => chipRow(k, k + "군 대학")).join("") + '<div class="status">' + esc(statusText(ks)) + "</div>";
   document.getElementById("view").innerHTML = tab === "통합" ? integView() : groupView(tab);
