@@ -82,6 +82,7 @@ tr.pending td { background: #fafafa; color: #888; }
     <button class="warn" id="btnClear">입력 지우기</button>
   </div>
   <div class="msg" id="msg"></div>
+  <div class="msg" id="recinfo"></div>
 </div>
 
 <div class="box">
@@ -95,9 +96,9 @@ tr.pending td { background: #fafafa; color: #888; }
           <li>폰: 파일 앱(또는 내 파일)의 <b>다운로드</b> 폴더에서 찾을 수 있습니다. 저장 위치를 묻는 창이 뜨면 원하는 폴더를 고르세요.</li>
         </ul>
       </li>
-      <li>다음에 계산기를 열면 <b>성적 파일 불러오기</b>를 눌러 그 파일을 선택합니다. 입력란이 자동으로 채워지고 바로 계산됩니다.</li>
+      <li>다음에 계산기를 열면 <b>성적 파일 불러오기</b>를 눌러 그 파일을 선택합니다. 파일을 <b>OneDrive 또는 Google Drive</b>에 올려 두면 PC와 폰 어디서든 같은 파일을 고를 수 있습니다. 드라이브의 공유 링크는 만들지 마세요.</li>
       <li>파일은 메모장 등으로 열면 점수와 등급만 보입니다. 이름과 수험번호는 들어 있지 않습니다.</li>
-      <li>성적표·학교생활기록부의 어떤 값을 어디에 넣는지는 <a href="https://github.com/ujinboy/27_Try/blob/feat/baechi-html/%EC%84%B1%EC%A0%81%EC%9E%85%EB%A0%A5%EA%B0%80%EC%9D%B4%EB%93%9C.md" target="_blank" rel="noopener">성적 입력 가이드</a>를 참고하세요.</li>
+      <li>수능 성적표 캡처와 학교생활기록부 PDF가 있으면 <a href="https://github.com/ujinboy/27_Try/blob/feat/baechi-html/%EC%84%B1%EC%A0%81%EC%9E%85%EB%A0%A5%EA%B0%80%EC%9D%B4%EB%93%9C.md" target="_blank" rel="noopener">성적 입력 가이드</a>의 프롬프트로 Claude·ChatGPT에게 성적 파일을 만들게 할 수 있습니다. 학생부 교과(연세대 등) 계산은 이 방법으로만 됩니다.</li>
     </ol>
     <div class="small" style="margin-top:8px">
       이 브라우저에는 입력값이 자동으로 임시 저장되어 다시 열 때 복원됩니다. 공용 기기라면 사용 후 <b>입력 지우기</b>를 누르세요.
@@ -164,7 +165,20 @@ function badge(level) {
   const c = { "확정": "b-ok", "범위": "b-range", "추정": "b-est", "입력 필요": "b-need", "준비 중": "b-wait" }[level] || "b-wait";
   return '<span class="badge ' + c + '">' + esc(level) + "</span>";
 }
+function renderRecord() {
+  const el = $("recinfo");
+  if (!record) { el.innerHTML = ""; return; }
+  const n = record.courses ? record.courses.length : 0;
+  let h = '<div class="small">학생부: 교과 ' + n + '과목, 미인정 결석 ' + (record.attendance.unrecognized_absence ?? "-") +
+    '일 (파일에서 불러옴, 화면에서는 수정 불가)</div>';
+  if (record.check && record.check.length) {
+    h += '<div class="small" style="color:#b23;margin-top:4px"><b>확인 필요 (check)</b><ul style="margin:4px 0 0 18px">' +
+      record.check.map(c => "<li>" + esc(c) + "</li>").join("") + "</ul></div>";
+  }
+  el.innerHTML = h;
+}
 function render() {
+  renderRecord();
   const inp = readForm();
   const res = Calc17.compute(inp, DATA);
   const box = $("result");

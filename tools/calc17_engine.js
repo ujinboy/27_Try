@@ -150,7 +150,12 @@
     var rows = [];
     var calc = { "경희대": khu, "건국대": konkuk, "국민대": kookmin, "한국외대": hufs, "한양대": hanyang };
     D.univs.forEach(function (u) {
-      if (calc[u]) rows = rows.concat(calc[u](inp, D));
+      if (u === "연세대") {
+        var y = yonsei(inp);
+        if (y) rows.push({ u: "연세대", unit: "교과(학생부 50점, 교과만)", lo: y.score, hi: y.score, max: 50, level: LEVEL.OK,
+          note: "교과 기본40 + 반영Ⅰ " + y.yi.toFixed(3) + " + 반영Ⅱ " + y.yii.toFixed(3) + " - 출결감점 " + y.deduct + " (미인정 환산 " + y.days + "일). 수능 950점 별도, 변표 공지 전" });
+        else rows.push({ u: "연세대", unit: "교과", lo: null, hi: null, max: 50, level: LEVEL.NEED, note: "학생부 과목(courses) 입력 필요" });
+      } else if (calc[u]) rows = rows.concat(calc[u](inp, D));
       else {
         var p = PENDING.filter(function (x) { return x[0] === u; })[0];
         rows.push({ u: u, unit: "-", lo: null, hi: null, max: null, level: LEVEL.WAIT, note: p ? p[1] : "" });
@@ -174,21 +179,55 @@
     return { kor: sub(s.kor), mat: sub(s.mat), eng: { grade: numOrNull(s.eng && s.eng.grade) }, his: { grade: numOrNull(s.his && s.his.grade) }, inquiry: q,
       record: recordFrom(obj.record) };
   }
-  // 학생부(record)는 현재 계산에 쓰지 않지만, 불러온 파일을 다시 저장할 때 잃지 않도록 알려진 항목만 보존한다.
+  // 학생부(record): 과목 배열(courses)과 출결·학교폭력 항목만 보존한다. 식별정보 필드는 읽지 않는다.
   function recordFrom(r) {
     if (!r || typeof r !== "object") return null;
     var a = r.attendance || {};
-    var out = {
+    var courses = Array.isArray(r.courses) ? r.courses.slice(0, 200).map(function (c) {
+      return {
+        sem: typeof c.sem === "string" ? c.sem.slice(0, 5) : null,
+        subject: typeof c.subject === "string" ? c.subject.slice(0, 20) : "",
+        credits: numOrNull(c.credits),
+        category: c.category === "I" || c.category === "II" ? c.category : null,
+        grade: typeof c.grade === "number" ? numOrNull(c.grade) : (typeof c.grade === "string" && /^[A-CP]$/.test(c.grade) ? c.grade : null)
+      };
+    }) : null;
+    return {
       graduated: typeof r.graduated === "string" ? r.graduated.slice(0, 7) : null,
       attendance: {
         unrecognized_absence: numOrNull(a.unrecognized_absence), unrecognized_late: numOrNull(a.unrecognized_late),
         unrecognized_early_leave: numOrNull(a.unrecognized_early_leave), unrecognized_result: numOrNull(a.unrecognized_result)
       },
       school_violence: typeof r.school_violence === "boolean" ? r.school_violence : null,
-      rank_kor_mat_eng_avg: numOrNull(r.rank_kor_mat_eng_avg),
-      career_courses: typeof r.career_courses === "string" ? r.career_courses.slice(0, 40) : null
+      courses: courses,
+      check: Array.isArray(r.check) ? r.check.slice(0, 10).map(function (x) { return String(x).slice(0, 120); }) : []
     };
-    return out;
+  }
+
+  /* 연세대 학생부 교과 50점: 기본 40 + 반영과목Ⅰ(석차등급, 이수단위 가중평균) + 반영과목Ⅱ(성취도, 이수단위 가중평균)
+     - 출결 감점: 미인정 결석 합산일수 기준 (조퇴 1회=0.5일, 지각·결과 1회=0.25일)
+     요강 p.40 기준. 일괄생성 대상 여부는 check에서 확인. */
+  function yonsei(inp) {
+    var rec = inp.record;
+    if (!rec || !rec.courses || !rec.courses.length) return null;
+    var I = rec.courses.filter(function (c) { return c.category === "I" && c.credits > 0 && typeof c.grade === "number"; });
+    var II = rec.courses.filter(function (c) { return c.category === "II" && c.credits > 0 && typeof c.grade === "string"; });
+    if (!I.length || !II.length) return null;
+    var rankPts = { 1: 7, 2: 7, 3: 6, 4: 6, 5: 5, 6: 3, 7: 3, 8: 0, 9: 0 };
+    var perfPts = { A: 3, B: 2, C: 0 };
+    function avg(list, f) {
+      var cr = 0, s = 0;
+      list.forEach(function (c) { cr += c.credits; s += c.credits * f(c); });
+      return s / cr;
+    }
+    var yi = avg(I, function (c) { return rankPts[c.grade]; });
+    var yii = avg(II, function (c) { return perfPts[c.grade]; });
+    var at = rec.attendance || {};
+    var days = (at.unrecognized_absence || 0) + 0.5 * (at.unrecognized_early_leave || 0) +
+      0.25 * ((at.unrecognized_late || 0) + (at.unrecognized_result || 0));
+    var deduct = days <= 3 ? 0 : days <= 5 ? 0.5 : days <= 7 ? 0.8 : 1.0;
+    var score = 40 + yi + yii - deduct;
+    return { yi: yi, yii: yii, days: days, deduct: deduct, score: score };
   }
   function toFile(inp) {
     function sub(x, withType) {
