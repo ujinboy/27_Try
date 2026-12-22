@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2027 정시 배치표 17개교 가나다군 (대입닷컴)</title>
+<style>
+body { font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; margin: 0; padding: 14px; background: #f5f6f8; color: #222; font-size: 13px; }
+a { color: #1f4e79; }
+h1 { font-size: 18px; margin: 4px 0 6px; }
+.note { color: #555; margin: 0 0 10px; line-height: 1.5; }
+.tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+button { font: inherit; cursor: pointer; }
+.tabs button { border: 1px solid #1f4e79; background: #fff; color: #1f4e79; border-radius: 4px; padding: 6px 16px; }
+.tabs button[aria-selected="true"] { background: #1f4e79; color: #fff; }
+.filter { background: #fff; border: 1px solid #d0d4da; padding: 8px; margin-bottom: 10px; }
+.frow { display: flex; align-items: flex-start; gap: 8px; padding: 4px 0; }
+.frow + .frow { border-top: 1px dashed #e0e3e8; }
+.flabel { flex: 0 0 64px; font-weight: bold; padding-top: 3px; }
+.chips { display: flex; flex-wrap: wrap; gap: 5px; flex: 1; }
+.chips button { border: 1px solid #9aa8b8; background: #fff; color: #333; border-radius: 12px; padding: 2px 10px; }
+.chips button small { color: #888; margin-left: 2px; }
+.chips button[aria-pressed="true"] { background: #1f4e79; color: #fff; border-color: #1f4e79; }
+.chips button[aria-pressed="true"] small { color: #cfd9e4; }
+.chips button.clear { border-style: dashed; color: #666; }
+.status { color: #666; font-size: 12px; margin-top: 4px; }
+.wrap { overflow: auto; max-height: calc(100vh - 40px); background: #fff; border: 1px solid #d0d4da; }
+table { border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%; }
+th, td { border-right: 1px solid #d0d4da; border-bottom: 1px solid #d0d4da; vertical-align: top; padding: 4px 6px; }
+thead th { background: #1f4e79; color: #fff; position: sticky; top: 0; z-index: 2; white-space: nowrap; }
+thead th:first-child { left: 0; z-index: 3; }
+th.score { background: #e8eef5; white-space: nowrap; text-align: center; min-width: 70px; position: sticky; left: 0; z-index: 1; }
+td { min-width: 150px; max-width: 280px; }
+td.empty { background: #fafafa; }
+.blk + .blk { margin-top: 6px; }
+.univ { font-weight: bold; color: #1f4e79; }
+.major { padding-left: 6px; line-height: 1.45; }
+.none { padding: 20px; color: #777; background: #fff; border: 1px solid #d0d4da; }
+footer { color: #888; font-size: 11px; margin-top: 10px; }
+</style>
+</head>
+<body>
+<a href="index.html">&larr; 목록</a>
+<h1>2027 정시 배치표 - 17개교 가나다군 (대입닷컴)</h1>
+<p class="note">행: 국/수/탐 누적 백분위평균 구간. 셀: 해당 군 배치표의 대학과 모집단위. 17개교 외 대학과 한양대에리카 등 별도 캠퍼스는 제외. 배치표 미게재 단위는 빠져 있음.<br>
+대학 버튼으로 여러 개 선택 가능. 아무것도 선택하지 않으면 전체 표시. 군 탭에서 고른 대학은 통합 탭의 같은 군 열에도 그대로 적용됨.</p>
+<div class="tabs" role="tablist" id="tabs"></div>
+<div class="filter" id="filter"></div>
+<div id="view"></div>
+<footer>source: __SOURCE__</footer>
+<script>
+const DATA = __DATA__;
+const TABS = ["가", "나", "다", "통합"];
+const sel = { "가": new Set(), "나": new Set(), "다": new Set() };
+let tab = "가";
+
+// unit count per university per 군, for chip labels
+const counts = {};
+DATA.groups.forEach(k => {
+  counts[k] = {};
+  DATA.G[k].cells.forEach(row => row.forEach(cell => cell.forEach(b => {
+    counts[k][b.u] = (counts[k][b.u] || 0) + b.m.length;
+  })));
+});
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function keep(k, blocks) {
+  return sel[k].size ? blocks.filter(b => sel[k].has(b.u)) : blocks;
+}
+function blk(b) {
+  return '<div class="blk"><div class="univ">[' + esc(b.u) + ']</div>' +
+    b.m.map(m => '<div class="major">' + esc(m) + "</div>").join("") + "</div>";
+}
+function td(blocks) {
+  return blocks.length ? "<td>" + blocks.map(blk).join("") + "</td>" : '<td class="empty"></td>';
+}
+
+function chipRow(k, label) {
+  let h = '<div class="frow"><div class="flabel">' + label + '</div><div class="chips">';
+  DATA.univs.forEach(u => {
+    if (!counts[k][u]) return;
+    h += '<button data-g="' + k + '" data-u="' + esc(u) + '" aria-pressed="' + sel[k].has(u) + '">' +
+      esc(u) + "<small>" + counts[k][u] + "</small></button>";
+  });
+  h += '<button class="clear" data-g="' + k + '" data-clear="1">전체</button></div></div>';
+  return h;
+}
+function statusText(ks) {
+  return ks.map(k => k + "군: " + (sel[k].size ? [...sel[k]].join(", ") : "전체")).join(" / ");
+}
+
+// one 군: per band, visible blocks packed left
+function groupView(k) {
+  const g = DATA.G[k];
+  const rows = [];
+  g.rows.forEach((r, i) => {
+    const blocks = g.cells[i].flatMap(c => keep(k, c));
+    if (blocks.length) rows.push([r, blocks]);
+  });
+  if (!rows.length) return '<div class="none">선택한 대학의 ' + k + "군 배치 정보가 없습니다.</div>";
+  const n = Math.max(...rows.map(x => x[1].length));
+  let h = '<div class="wrap"><table><thead><tr><th>국/수/탐 누적 백분위평균</th>';
+  for (let j = 0; j < n; j++) h += "<th>대학 " + (j + 1) + "</th>";
+  h += "</tr></thead><tbody>";
+  rows.forEach(([r, blocks]) => {
+    h += '<tr><th class="score">' + esc(r) + "</th>";
+    for (let j = 0; j < n; j++) h += td(blocks[j] ? [blocks[j]] : []);
+    h += "</tr>";
+  });
+  return h + "</tbody></table></div>";
+}
+
+// 통합: columns 가/나/다, each filtered by its own 군 selection
+function integView() {
+  const per = {};
+  DATA.groups.forEach(k => {
+    per[k] = {};
+    const g = DATA.G[k];
+    g.rows.forEach((r, i) => { per[k][r] = g.cells[i].flatMap(c => keep(k, c)); });
+  });
+  const rows = DATA.bands.filter(r => DATA.groups.some(k => (per[k][r] || []).length));
+  if (!rows.length) return '<div class="none">선택한 대학의 배치 정보가 없습니다.</div>';
+  let h = '<div class="wrap"><table><thead><tr><th>국/수/탐 누적 백분위평균</th>';
+  DATA.groups.forEach(k => h += "<th>" + k + "군" + (sel[k].size ? " (" + esc([...sel[k]].join(", ")) + ")" : "") + "</th>");
+  h += "</tr></thead><tbody>";
+  rows.forEach(r => {
+    h += '<tr><th class="score">' + esc(r) + "</th>";
+    DATA.groups.forEach(k => h += td(per[k][r] || []));
+    h += "</tr>";
+  });
+  return h + "</tbody></table></div>";
+}
+
+function writeHash() {
+  const p = ["tab=" + encodeURIComponent(tab)];
+  DATA.groups.forEach(k => { if (sel[k].size) p.push(encodeURIComponent(k) + "=" + [...sel[k]].map(encodeURIComponent).join(",")); });
+  history.replaceState(null, "", "#" + p.join("&"));
+}
+function readHash() {
+  const h = location.hash.slice(1);
+  tab = "가";
+  DATA.groups.forEach(k => sel[k].clear());
+  if (!h) return;
+  h.split("&").forEach(kv => {
+    const i = kv.indexOf("=");
+    if (i < 0) return;
+    const key = decodeURIComponent(kv.slice(0, i));
+    const val = kv.slice(i + 1);
+    if (key === "tab") {
+      const t = decodeURIComponent(val);
+      if (TABS.includes(t)) tab = t;
+    } else if (sel[key]) {
+      val.split(",").map(decodeURIComponent).forEach(u => { if (counts[key][u]) sel[key].add(u); });
+    }
+  });
+}
+
+function render() {
+  document.getElementById("tabs").innerHTML = TABS.map(t =>
+    '<button role="tab" data-tab="' + t + '" aria-selected="' + (t === tab) + '">' + (t === "통합" ? t : t + "군") + "</button>").join("");
+  const ks = tab === "통합" ? DATA.groups : [tab];
+  document.getElementById("filter").innerHTML =
+    ks.map(k => chipRow(k, k + "군 대학")).join("") + '<div class="status">' + esc(statusText(ks)) + "</div>";
+  document.getElementById("view").innerHTML = tab === "통합" ? integView() : groupView(tab);
+  writeHash();
+}
+
+document.getElementById("tabs").addEventListener("click", e => {
+  const b = e.target.closest("button[data-tab]");
+  if (b) { tab = b.dataset.tab; render(); }
+});
+document.getElementById("filter").addEventListener("click", e => {
+  const b = e.target.closest("button[data-g]");
+  if (!b) return;
+  const s = sel[b.dataset.g];
+  if (b.dataset.clear) s.clear();
+  else if (s.has(b.dataset.u)) s.delete(b.dataset.u);
+  else s.add(b.dataset.u);
+  render();
+});
+window.addEventListener("hashchange", () => { readHash(); render(); });
+readHash();
+render();
+</script>
+</body>
+</html>
