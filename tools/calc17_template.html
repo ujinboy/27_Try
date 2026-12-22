@@ -56,10 +56,12 @@ tr.pending td { background: #fafafa; color: #888; }
     <div><label>선택과목</label><select id="kor_sub"><option>화법과 작문</option><option>언어와 매체</option></select></div>
     <div><label>표준점수</label><input id="kor_std" type="number" inputmode="decimal" min="50" max="200"></div>
     <div><label>백분위</label><input id="kor_pct" type="number" inputmode="decimal" min="0" max="100"></div>
+    <div><label>등급 (선택)</label><select id="kor_grade"></select></div>
     <div class="row-title">수학</div>
     <div><label>선택과목</label><select id="mat_sub"><option>확률과 통계</option><option>미적분</option><option>기하</option></select></div>
     <div><label>표준점수</label><input id="mat_std" type="number" inputmode="decimal" min="50" max="200"></div>
     <div><label>백분위</label><input id="mat_pct" type="number" inputmode="decimal" min="0" max="100"></div>
+    <div><label>등급 (선택)</label><select id="mat_grade"></select></div>
     <div class="row-title">영어 / 한국사 (등급)</div>
     <div><label>영어 등급</label><select id="eng_grade"></select></div>
     <div><label>한국사 등급</label><select id="his_grade"></select></div>
@@ -68,11 +70,13 @@ tr.pending td { background: #fafafa; color: #888; }
     <div><label>과목명 (선택)</label><input id="q1_sub" type="text" maxlength="20"></div>
     <div><label>표준점수 (선택)</label><input id="q1_std" type="number" inputmode="decimal" min="0" max="100"></div>
     <div><label>백분위</label><input id="q1_pct" type="number" inputmode="decimal" min="0" max="100"></div>
+    <div><label>등급 (선택)</label><select id="q1_grade"></select></div>
     <div class="row-title">탐구 2</div>
     <div><label>구분</label><select id="q2_type"><option>사회탐구</option><option>과학탐구</option></select></div>
     <div><label>과목명 (선택)</label><input id="q2_sub" type="text" maxlength="20"></div>
     <div><label>표준점수 (선택)</label><input id="q2_std" type="number" inputmode="decimal" min="0" max="100"></div>
     <div><label>백분위</label><input id="q2_pct" type="number" inputmode="decimal" min="0" max="100"></div>
+    <div><label>등급 (선택)</label><select id="q2_grade"></select></div>
   </div>
   <div class="small" style="margin-top:6px">탐구 표준점수는 국민대 계산에만 쓰입니다. 나머지 대학은 백분위로 대학 변환표를 조회합니다.</div>
   <div class="btns">
@@ -131,7 +135,7 @@ const KEY = "calc17_input_v1";
 const $ = id => document.getElementById(id);
 let record = null;  // 불러온 파일의 학생부 항목 (계산 미사용, 다시 저장할 때 보존)
 
-["eng_grade", "his_grade"].forEach(id => {
+["eng_grade", "his_grade", "kor_grade", "mat_grade", "q1_grade", "q2_grade"].forEach(id => {
   let h = '<option value="">선택</option>';
   for (let i = 1; i <= 9; i++) h += '<option value="' + i + '">' + i + "등급</option>";
   $(id).innerHTML = h;
@@ -143,20 +147,20 @@ function setMsg(t, cls) { const m = $("msg"); m.textContent = t || ""; m.classNa
 
 function readForm() {
   return {
-    kor: { subject: $("kor_sub").value, std: num("kor_std"), pct: num("kor_pct"), grade: null },
-    mat: { subject: $("mat_sub").value, std: num("mat_std"), pct: num("mat_pct"), grade: null },
+    kor: { subject: $("kor_sub").value, std: num("kor_std"), pct: num("kor_pct"), grade: num("kor_grade") },
+    mat: { subject: $("mat_sub").value, std: num("mat_std"), pct: num("mat_pct"), grade: num("mat_grade") },
     eng: { grade: num("eng_grade") }, his: { grade: num("his_grade") },
-    inquiry: [1, 2].map(i => ({ type: $("q" + i + "_type").value, subject: $("q" + i + "_sub").value, std: num("q" + i + "_std"), pct: num("q" + i + "_pct"), grade: null })),
+    inquiry: [1, 2].map(i => ({ type: $("q" + i + "_type").value, subject: $("q" + i + "_sub").value, std: num("q" + i + "_std"), pct: num("q" + i + "_pct"), grade: num("q" + i + "_grade") })),
     record: record
   };
 }
 function writeForm(inp) {
   const set = (id, v) => { $(id).value = v === null || v === undefined ? "" : v; };
   const setSel = (id, v) => { const el = $(id); if ([...el.options].some(o => o.value === String(v) || o.text === String(v))) el.value = String(v); };
-  setSel("kor_sub", inp.kor.subject); set("kor_std", inp.kor.std); set("kor_pct", inp.kor.pct);
-  setSel("mat_sub", inp.mat.subject); set("mat_std", inp.mat.std); set("mat_pct", inp.mat.pct);
+  setSel("kor_sub", inp.kor.subject); set("kor_std", inp.kor.std); set("kor_pct", inp.kor.pct); set("kor_grade", inp.kor.grade);
+  setSel("mat_sub", inp.mat.subject); set("mat_std", inp.mat.std); set("mat_pct", inp.mat.pct); set("mat_grade", inp.mat.grade);
   set("eng_grade", inp.eng.grade); set("his_grade", inp.his.grade);
-  inp.inquiry.forEach((q, k) => { const i = k + 1; setSel("q" + i + "_type", q.type); set("q" + i + "_sub", q.subject); set("q" + i + "_std", q.std); set("q" + i + "_pct", q.pct); });
+  inp.inquiry.forEach((q, k) => { const i = k + 1; setSel("q" + i + "_type", q.type); set("q" + i + "_sub", q.subject); set("q" + i + "_std", q.std); set("q" + i + "_pct", q.pct); set("q" + i + "_grade", q.grade); });
   record = inp.record || null;
 }
 
