@@ -194,7 +194,7 @@ function render() {
   let prev = "";
   res.rows.forEach(r => {
     const pending = r.lo === null;
-    const score = pending ? "-" : (r.lo === r.hi ? fmt(r.lo) : fmt(r.lo) + " ~ " + fmt(r.hi)) + " / " + r.max;
+    const score = pending ? "-" : (r.lo === r.hi ? fmt(r.lo) : fmt(r.lo) + " ~ " + fmt(r.hi)) + (r.max ? " / " + r.max : "");
     h += '<tr class="' + (r.level === "준비 중" ? "pending" : "") + '"><td class="univ">' + (r.u === prev ? "" : esc(r.u)) + "</td><td>" + esc(r.unit) +
       '</td><td class="score">' + score + "</td><td>" + badge(r.level) + '</td><td class="note">' + esc(r.note) + "</td></tr>";
     prev = r.u;

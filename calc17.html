@@ -273,25 +273,98 @@ tr.pending td { background: #fafafa; color: #888; }
     });
   }
 
+  /* 동국대 (요강 p.39~40): 영역 환산 = (값 ÷ 200) × 반영총점 × 비율, 한국사 = 감점 × 수능반영비율.
+     가·나군 총점 1,000(다군 일반전형은 900 + 학생부 100). 공통 변표(백분위 100 = 69.24) 적용 대학. 각 영역 소수 넷째 자리 반올림 */
+  function dongguk(inp, D) {
+    var T = D.tables.unified, q = inp.inquiry;
+    var ENG = [200, 199, 197, 190, 180, 140, 90, 20, 0], HIS = [0, 0, 0, 0, -2, -4, -6, -8, -10];
+    // [단위, 국, 수, 영, 탐, 수학 3%(미적·기하), 과탐 3%, 사탐 3%]
+    var cfg = [
+      ["인문·체육교육·영화영상", 0.35, 0.25, 0.15, 0.25, 0, 0, 0],
+      ["자연 유형① 수학·통계·산업시스템", 0.25, 0.35, 0.15, 0.25, 1, 0, 0],
+      ["자연 유형② 화학·융합환경·생명과학·가정교육", 0.25, 0.35, 0.15, 0.25, 0, 1, 0],
+      ["자연 유형③ 물리·전자전기·정보통신 등", 0.25, 0.35, 0.15, 0.25, 1, 1, 0],
+      ["컴퓨터·AI학부(인문)", 0.25, 0.35, 0.15, 0.25, 0, 0, 1]
+    ];
+    return cfg.map(function (c) {
+      var mat = inp.mat.std * (c[5] && advMath(inp) ? 1.03 : 1);
+      var t = 0;
+      q.slice(0, 2).forEach(function (x) { t += look(T, x.pct) * (((c[6] && sci(x)) || (c[7] && !sci(x))) ? 1.03 : 1); });
+      var s = round3(inp.kor.std / 200 * 1000 * c[1]) + round3(mat / 200 * 1000 * c[2]) +
+        round3(g(ENG, inp.eng.grade) / 200 * 1000 * c[3]) + round3(t / 200 * 1000 * c[4]) + g(HIS, inp.his.grade);
+      s = round3(s);
+      return { u: "동국대", unit: c[0], lo: s, hi: s, max: 1000, level: LEVEL.OK,
+        note: "가·나군 1,000점 기준(다군 일반전형은 900점+학생부 100점). 공통 변표 적용. 수학 미적·기하 3%, 과탐 3%(유형별), 사탐 3%(컴AI인문)는 해당 시만 가산" };
+    });
+  }
+
+  /* 광운대 (요강 p.3~4): (국×비 + 수×비 + 영×비 + 탐합×비) [200점 기준] × 5 + 한국사 가산(1,000점 기준에 합산). 공통 변표 */
+  function kwangwoon(inp, D) {
+    var T = D.tables.unified, q = inp.inquiry;
+    var ENG = [200, 198, 195, 190, 182, 170, 158, 146, 0], HIS = [10, 10, 10, 10, 9.8, 9.6, 9.4, 9.2, 9.0];
+    var cfg = [["인문(미디어커뮤니케이션·동북아문화산업 등)", 0.30, 0.25, 0.20, 0.25, false],
+               ["경영학부·국제통상학부", 0.30, 0.30, 0.20, 0.20, false],
+               ["자연·자율전공(자연)", 0.20, 0.35, 0.20, 0.25, true]];
+    return cfg.map(function (c) {
+      var mat = inp.mat.std * (c[5] && advMath(inp) ? 1.03 : 1);
+      var t = 0;
+      q.slice(0, 2).forEach(function (x) { t += look(T, x.pct) * (c[5] && sci(x) ? 1.03 : 1); });
+      var base = round3(inp.kor.std * c[1] + mat * c[2] + g(ENG, inp.eng.grade) * c[3] + t * c[4]);
+      var s = round3(round3(base * 5) + g(HIS, inp.his.grade));
+      return { u: "광운대", unit: c[0], lo: s, hi: s, max: 1000, level: LEVEL.OK,
+        note: c[5] ? "수학 미적·기하 3%, 과탐 3% 가산(해당 시). 정보융합학부는 가산 없음" : "공통 변표 적용" };
+    });
+  }
+
+  /* 중앙대 (요강 p.52·56): [국×비×5 + 수×비×5 + 탐합(가산 후)×비×5 + 영어가산 + 한국사가산] × 0.9 + 출결 (출결 100점)
+     탐구 변표 미공지 -> 통합 변표로 가정(추정) */
+  function chungang(inp, D) {
+    var T = D.tables.unified, q = inp.inquiry;
+    var ENG = [100, 98, 95, 92, 86, 75, 64, 58, 50], HIS = [10, 10, 10, 10, 9.6, 9.2, 8.8, 8.4, 8.0];
+    var cfg = [["인문대학·사범대학(사탐 5% 가산)", 0.35, 0.30, 0.35, "soc"],
+               ["사회과학대학·경영경제대학·간호(인문)", 0.30, 0.40, 0.30, null],
+               ["자연계열 전체(과탐 5% 가산)", 0.30, 0.35, 0.35, "sci"]];
+    var at = inp.record && inp.record.attendance;
+    var att = (at && typeof at.unrecognized_absence === "number") ? (at.unrecognized_absence <= 4 ? 100 : at.unrecognized_absence <= 9 ? 99.5 : 99.0) : null;
+    return cfg.map(function (c) {
+      var t = 0;
+      q.slice(0, 2).forEach(function (x) { t += look(T, x.pct) * (((c[4] === "soc" && !sci(x)) || (c[4] === "sci" && sci(x))) ? 1.05 : 1); });
+      var s = round3((round3(inp.kor.std * c[1] * 5) + round3(inp.mat.std * c[2] * 5) + round3(t * c[3] * 5) +
+        g(ENG, inp.eng.grade) + g(HIS, inp.his.grade)) * 0.9);
+      var total = att === null ? s : round3(s + att);
+      return { u: "중앙대", unit: c[0], lo: total, hi: total, max: att === null ? 900 : 1000, level: LEVEL.EST,
+        note: "중앙대 탐구 변표 미공지: 통합 변표로 가정한 추정값. " + (att === null ? "출결 미입력: 수능 900점 기준(출결 100점 별도)" : "출결 " + att + "점 포함") };
+    });
+  }
+
+  /* 서강대 (요강 p.34): A = 국×1.1 + 수×1.3, B = 국×1.3 + 수×1.1, 둘 다 + 탐합×0.6 + 영어 + 한국사. 높은 쪽 반영, 소수 둘째 자리.
+     탐구 변표 미공지 -> 통합 변표로 가정(추정). 진학사 화면(서강 변표 추정 133.57)은 491.44 */
+  function sogang(inp, D) {
+    var T = D.tables.unified, q = inp.inquiry;
+    var ENG = [100, 99.5, 98.5, 97, 95, 92.5, 89.5, 86, 82], HIS = [10, 10, 10, 10, 9.5, 9.0, 8.5, 8.0, 7.5];
+    var t = look(T, q[0].pct) + look(T, q[1].pct);
+    function f(a, b) { return Math.round((inp.kor.std * a + inp.mat.std * b + t * 0.6 + g(ENG, inp.eng.grade) + g(HIS, inp.his.grade)) * 100 + 1e-9) / 100; }
+    var A = f(1.1, 1.3), B = f(1.3, 1.1), best = Math.max(A, B);
+    return [{ u: "서강대", unit: "전 계열 (A형 " + A.toFixed(2) + " / B형 " + B.toFixed(2) + " 중 높은 점수)", lo: best, hi: best, max: null, level: LEVEL.EST,
+      note: "서강대 탐구 변표 미공지: 통합 변표로 가정한 추정값. 요강에 만점 표기 없음" }];
+  }
+
   var PENDING = [
-    ["연세대", "계산식 미입력 (변표는 발표됨, 학생부 50점 별도)"],
-    ["성균관대", "계산식 미입력, 탐구 변표 미발표"],
-    ["서강대", "계산식 미입력, 탐구 변표 미발표"],
-    ["중앙대", "계산식 미입력, 탐구 변표 미발표"],
-    ["서울시립대", "계산식 미입력, 탐구 변표 미발표"],
-    ["동국대", "계산식 미입력 (통합표 적용 대학)"],
-    ["홍익대", "계산식 미입력 (탐구 표준점수 직접 반영)"],
-    ["서울과기대", "계산식 미입력 (국·수 전국 최고점 필요)"],
-    ["숭실대", "계산식 미입력 (통합표 적용 대학)"],
-    ["세종대", "계산식 미입력 (통합표 적용 대학)"],
-    ["광운대", "계산식 미입력 (통합표 적용 대학)"]
+    ["연세대", "수능 950점: 탐구 변표(개별표) 82·96 값 필요. 학생부 50점은 별도 행"],
+    ["성균관대", "영어 변환표·모집단위별 비율 미확인, 탐구 변표 미발표"],
+    ["서울시립대", "국·수·탐 최고점 환산식과 한국사 감점표 판독 확인 필요, 변표 미발표"],
+    ["홍익대", "영어 점수표·최고점 환산식(요강 p.82~83) 확인 필요"],
+    ["서울과기대", "국·수·탐 표준점수 전국 최고점 필요(수능 발표 후)"],
+    ["숭실대", "사탐 백분위 6% 가산의 환산 방식과 한국사 감점표(병합 셀) 확인 필요"],
+    ["세종대", "요강 반영비율 표 판독 불가(PDF 대조 필요)"]
   ];
 
   function compute(inp, D) {
     var err = validate(inp);
     if (err.length) return { errors: err, rows: [] };
     var rows = [];
-    var calc = { "고려대": korea, "경희대": khu, "건국대": konkuk, "국민대": kookmin, "한국외대": hufs, "한양대": hanyang };
+    var calc = { "고려대": korea, "경희대": khu, "건국대": konkuk, "국민대": kookmin, "한국외대": hufs, "한양대": hanyang,
+      "동국대": dongguk, "광운대": kwangwoon, "중앙대": chungang, "서강대": sogang };
     D.univs.forEach(function (u) {
       if (u === "연세대") {
         var y = yonsei(inp);
@@ -462,7 +535,7 @@ function render() {
   let prev = "";
   res.rows.forEach(r => {
     const pending = r.lo === null;
-    const score = pending ? "-" : (r.lo === r.hi ? fmt(r.lo) : fmt(r.lo) + " ~ " + fmt(r.hi)) + " / " + r.max;
+    const score = pending ? "-" : (r.lo === r.hi ? fmt(r.lo) : fmt(r.lo) + " ~ " + fmt(r.hi)) + (r.max ? " / " + r.max : "");
     h += '<tr class="' + (r.level === "준비 중" ? "pending" : "") + '"><td class="univ">' + (r.u === prev ? "" : esc(r.u)) + "</td><td>" + esc(r.unit) +
       '</td><td class="score">' + score + "</td><td>" + badge(r.level) + '</td><td class="note">' + esc(r.note) + "</td></tr>";
     prev = r.u;
