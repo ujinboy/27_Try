@@ -220,14 +220,78 @@
       note: "서강대 탐구 변표 미공지: 통합 변표로 가정한 추정값. 요강에 만점 표기 없음" }];
   }
 
+  /* 연세대 수능 950 (요강 p.18~19). 유형Ⅰ 인문: (국×1.5 + 수 + 영 + 탐합) ×950/800 / Ⅱ 자연: (국 + 수×1.5 + 영 + 탐합×1.5) ×950/900 / Ⅲ 통합: (국 + 수 + 영 + 탐합×0.5) ×950/600.
+     탐 척도·사탐 3% 가산 원문 미확인. 82·96 탐 변표는 공통표 값(60.85, 66.25) 가정. 학생부 50점은 교과 행으로 별도 계산 */
+  function yonsei_su(inp, D) {
+    var T = D.tables.unified, q = inp.inquiry;
+    var ENG = [100, 95, 87.5, 75, 60, 40, 25, 12.5, 5], HIS = [0, 0, 0, 0, -0.2, -0.4, -0.6, -0.8, -1.0];
+    function tam(bonusSci, useBonus) {
+      var t = 0;
+      q.slice(0, 2).forEach(function (x) { t += look(T, x.pct) * (useBonus && (sci(x) === bonusSci) ? 1.03 : 1); });
+      return t;
+    }
+    var kor = inp.kor.std, mat = inp.mat.std, eng = g(ENG, inp.eng.grade), his = g(HIS, inp.his.grade);
+    return [
+      { unit: "유형Ⅰ 인문 (사탐 3% 가산 적용)", s: (kor * 1.5 + mat + eng + tam(false, true)) * 950 / 800 + his, note: "국어 표준×1.5, 탐구 사탐 과목당 3%" },
+      { unit: "유형Ⅱ 자연 (의예 제외, 과탐 3% 가산)", s: (kor + mat * 1.5 + eng + tam(true, true) * 1.5) * 950 / 900 + his, note: "수학 표준×1.5. 학생은 사탐이라 가산 없음" },
+      { unit: "유형Ⅲ 통합 (상경·생활과학·간호)", s: (kor + mat + eng + tam(false, false) * 0.5) * 950 / 600 + his, note: "가산 없음" }
+    ].map(function (r) {
+      var s = round3(r.s);
+      return { u: "연세대", unit: r.unit, lo: s, hi: s, max: 950, level: LEVEL.EST,
+        note: "수능 950점 기준(학생부 50점 별도). 탐구 척도·사탐 3% 원문 확인 필요, 82·96 변표는 공통표 가정. " + r.note };
+    });
+  }
+
+  /* 서울시립대 (요강 p.6~7): 국·수 = 표준 ÷ 139 × 배점, 영어 = 등급점수(표 그대로), 탐구 = (탐1+탐2) ÷ (변환최고 69.24×2) × 배점,
+     사회(인문)·과학(자연) 2과목 모두 응시 시 탐구 점수 3% 가산. 한국사 감점. 통합 변표 가정(추정) */
+  function seoulcity(inp, D) {
+    var T = D.tables.unified, q = inp.inquiry, TMAX = 69.24;
+    var HIS = [0, 0, 0, 0, -2, -4, -6, -8, -10];
+    var cfg = [
+      ["인문계열Ⅰ (경제·경영·세무 등)", 350, 350, [150, 146, 135, 120, 95, 75, 45, 15, 0], 150, "soc"],
+      ["인문계열Ⅱ (행정·국문·영문 등)", 350, 250, [200, 194, 184, 160, 130, 100, 60, 20, 0], 200, "soc"],
+      ["자연계열", 300, 400, [100, 97, 90, 80, 65, 50, 30, 10, 0], 200, "sci"]
+    ];
+    var same = q.slice(0, 2).every(function (x) { return x.type === q[0].type; });
+    return cfg.map(function (c) {
+      var bonus = (same && ((c[5] === "soc" && !sci(q[0])) || (c[5] === "sci" && sci(q[0])))) ? 1.03 : 1;
+      var t = (look(T, q[0].pct) + look(T, q[1].pct)) * bonus;
+      var s = round3(inp.kor.std / KMAX * c[1] + inp.mat.std / KMAX * c[2] + g(c[3], inp.eng.grade) + t / (TMAX * 2) * c[4] + g(HIS, inp.his.grade));
+      return { u: "서울시립대", unit: c[0], lo: s, hi: s, max: 1000, level: LEVEL.EST,
+        note: "탐구 변표 미공지: 통합 변표 가정(추정). " + (bonus > 1 ? "탐구 2과목 같은 계열 응시로 3% 가산 적용" : "탐구 가산 없음(2과목 동일 계열 아님)") };
+    });
+  }
+
+  /* 숭실대 (요강 p.13~14, p.42~44): 국·수 = 표준 ÷ 139 × 배점, 탐구 = 변환표준점수 ÷ 69.24 × 배점(과목당), 영어 = 등급점수, 한국사 감점.
+     가산: 사탐 백분위 3%/과목(인문·경상·자유인문), 과탐 3%/과목 및 수학 미적·기하 표준 7%(자연1)·5%(자연2). 공통표 대학(12/11 발표) */
+  function sungsil(inp, D) {
+    var T = D.tables.unified, q = inp.inquiry, TMAX = 69.24;
+    var HIS = [0, 0, 0, 0, -2, -2.5, -3, -3.5, -4];   // 요강 p.14: 1~4 감점 없음, 5 -2, 6 -2.5, 7 -3, 8 -3.5, 9 -4
+    var ENG200 = [200, 200, 197, 193, 160, 144, 120, 72, 0], ENG150 = [150, 150, 148, 145, 120, 108, 90, 54, 0];
+    // [단위, 국배점, 수배점, 영어표, 탐1배점, 탐2배점, 가산유형, 수학가산%]
+    var cfg = [
+      ["인문계열", 350, 200, ENG200, 125, 125, "soc", 0],
+      ["경상계열", 250, 350, ENG150, 125, 125, "soc", 0],
+      ["자유전공학부(인문)", 300, 300, ENG150, 125, 125, "soc", 0],
+      ["자연계열1", 200, 350, ENG150, 150, 150, "sci", 7],
+      ["자연계열2·자유전공학부(자연)", 200, 350, ENG150, 150, 150, "sci", 5]
+    ];
+    function advMath2() { return advMath(inp); }
+    return cfg.map(function (c, i) {
+      var mat = inp.mat.std * (c[7] && advMath2() ? 1 + c[7] / 100 : 1);
+      var t1 = look(T, q[0].pct) * (((c[6] === "soc" && !sci(q[0])) || (c[6] === "sci" && sci(q[0]))) ? 1.03 : 1);
+      var t2 = look(T, q[1].pct) * (((c[6] === "soc" && !sci(q[1])) || (c[6] === "sci" && sci(q[1]))) ? 1.03 : 1);
+      var s = round3(inp.kor.std / KMAX * c[1] + mat / KMAX * c[2] + g(c[3], inp.eng.grade) + t1 / TMAX * c[4] + t2 / TMAX * c[5] + g(HIS, inp.his.grade));
+      return { u: "숭실대", unit: c[0], lo: s, hi: s, max: 1000, level: LEVEL.EST,
+        note: "탐구 변환 척도(공통표 69.24) 및 가산 방식은 추정. 가산 포함 총점은 1,000 초과 가능(요강 명시)" };
+    });
+  }
+
   var PENDING = [
-    ["연세대", "수능 950점: 탐구 변표(개별표) 82·96 값 필요. 학생부 50점은 별도 행"],
-    ["성균관대", "영어 변환표·모집단위별 비율 미확인, 탐구 변표 미발표"],
-    ["서울시립대", "국·수·탐 최고점 환산식과 한국사 감점표 판독 확인 필요, 변표 미발표"],
+    ["성균관대", "영어 변환표·모집군별 비율 미확인, 탐구 변표 미발표"],
+    ["서울과기대", "탐구 표준점수 과목별 전국 최고점 필요(수능 발표 후). 국·수 최고점 139는 확정"],
     ["홍익대", "영어 점수표·최고점 환산식(요강 p.82~83) 확인 필요"],
-    ["서울과기대", "국·수·탐 표준점수 전국 최고점 필요(수능 발표 후)"],
-    ["숭실대", "사탐 백분위 6% 가산의 환산 방식과 한국사 감점표(병합 셀) 확인 필요"],
-    ["세종대", "요강 반영비율 표 판독 불가(PDF 대조 필요)"]
+    ["세종대", "요약 식의 탐구 척도(과목당 100점)가 통합 변표(69.24)와 맞지 않아 원문 PDF 확인 필요"]
   ];
 
   function compute(inp, D) {
@@ -235,9 +299,11 @@
     if (err.length) return { errors: err, rows: [] };
     var rows = [];
     var calc = { "고려대": korea, "경희대": khu, "건국대": konkuk, "국민대": kookmin, "한국외대": hufs, "한양대": hanyang,
-      "동국대": dongguk, "광운대": kwangwoon, "중앙대": chungang, "서강대": sogang };
+      "동국대": dongguk, "광운대": kwangwoon, "중앙대": chungang, "서강대": sogang,
+      "서울시립대": seoulcity, "숭실대": sungsil };
     D.univs.forEach(function (u) {
       if (u === "연세대") {
+        yonsei_su(inp, D).forEach(function (r) { rows.push(r); });
         var y = yonsei(inp);
         if (y) rows.push({ u: "연세대", unit: "교과(학생부 50점, 교과만)", lo: y.score, hi: y.score, max: 50, level: LEVEL.OK,
           note: "교과 기본40 + 반영Ⅰ " + y.yi.toFixed(3) + " + 반영Ⅱ " + y.yii.toFixed(3) + " - 출결감점 " + y.deduct + " (미인정 환산 " + y.days + "일). 수능 950점 별도, 변표 공지 전" });
