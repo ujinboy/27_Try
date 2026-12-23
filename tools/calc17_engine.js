@@ -97,7 +97,7 @@
 
   /* 한국외대: 변표 일부 구간만 확보 -> 인접 구간 값으로 범위 산출 */
   function hufs(inp, D) {
-    var P = D.tables.hufs_partial, q = inp.inquiry, TMAX = 69.24;
+    var P = D.tables.hufs, q = inp.inquiry, TMAX = 69.24;
     var HIS = [0, 0, 0, 0.2, 0.4, 0.6, 0.8, 1, 2];
     var ENG = { 20: [200, 198, 194, 188, 180, 170, 150, 120, 0], 15: [150, 148.5, 145.5, 141, 135, 127.5, 112.5, 90, 0] };
     var cfg = [["인문A", 0.30, 0.30, 20, 0.20], ["인문B", 0.30, 0.35, 15, 0.20], ["자연", 0.20, 0.35, 15, 0.30]];
@@ -124,23 +124,23 @@
     return cfg.map(function (c) {
       var s = inp.kor.std / KMAX * c[1] * 900 + inp.mat.std / KMAX * c[2] * 900 + t / (TMAX * 2) * c[3] * 900 +
         g(c[4], inp.eng.grade) * 0.9 - Math.max(0, inp.his.grade - c[5]) * 0.09;
-      return { u: "한양대", unit: c[0], lo: s, hi: s, max: 900, level: LEVEL.EST,
-        note: "한양대 서울 산출식·변표·탐구 가산은 수능 발표 후 공지. 통합표 최고점 기준 추정. 학생부종합평가 100점 별도" };
+      return { u: "한양대", unit: c[0], lo: s, hi: s, max: 900, level: LEVEL.WAIT,
+        note: "비율·영어·한국사는 2027 요강(p.9) 확인. 탐구 변환표준점수·과목별 가산점은 수능 발표 후 공지(미발표). 통합 변표로 추정, 학생부종합평가 100점 별도" };
     });
   }
 
   /* 고려대: (국 + 수×w + 탐합×t) ÷ 반영합계 × 1000 − 영어감점 − 한국사감점 (요강 p.17~18, 수능 100% 전형)
      탐구 변환점수 미공지 -> 2027 통합 변표로 가정(추정). 자연·의학 과탐 과목당 변환점수 3% 가산 */
   function korea(inp, D) {
-    var T = D.tables.unified, q = inp.inquiry;
+    var T = D.tables.korea, q = inp.inquiry;
     var ENG = [0, 3, 6, 9, 12, 15, 18, 21, 24], HIS = [0, 0, 0, 0, 0.2, 0.4, 0.6, 0.8, 2.0];
     var cfg = [["인문·가정교육·간호·체능", 1.0, 0.8, 560, false], ["자연·의학(가정교육·간호 제외)", 1.2, 1.0, 640, true]];
     return cfg.map(function (c) {
       var t = 0;
       q.slice(0, 2).forEach(function (x) { t += look(T, x.pct) * (c[4] && sci(x) ? 1.03 : 1); });
       var s = (inp.kor.std + inp.mat.std * c[1] + t * c[2]) / c[3] * 1000 - g(ENG, inp.eng.grade) - g(HIS, inp.his.grade);
-      return { u: "고려대", unit: c[0], lo: s, hi: s, max: 1000, level: LEVEL.EST,
-        note: "고려대 탐구 변환점수 미공지: 2027 통합 변표로 가정한 추정값(공지 후 교체)" + (c[4] ? ". 과탐 과목당 3% 가산" : "") };
+      return { u: "고려대", unit: c[0], lo: s, hi: s, max: 1000, level: LEVEL.OK,
+        note: "고려대 2027 공식 변환표준점수 적용(산출표 변환점수 시트)" + (c[4] ? ". 과탐 과목당 3% 가산" : "") };
     });
   }
 
@@ -190,7 +190,7 @@
   /* 중앙대 (요강 p.52·56): [국×비×5 + 수×비×5 + 탐합(가산 후)×비×5 + 영어가산 + 한국사가산] × 0.9 + 출결 (출결 100점)
      탐구 변표 미공지 -> 통합 변표로 가정(추정) */
   function chungang(inp, D) {
-    var T = D.tables.unified, q = inp.inquiry;
+    var T = D.tables.chungang_ga, q = inp.inquiry;
     var ENG = [100, 98, 95, 92, 86, 75, 64, 58, 50], HIS = [10, 10, 10, 10, 9.6, 9.2, 8.8, 8.4, 8.0];
     var cfg = [["인문대학·사범대학(사탐 5% 가산)", 0.35, 0.30, 0.35, "soc"],
                ["사회과학대학·경영경제대학·간호(인문)", 0.30, 0.40, 0.30, null],
@@ -204,7 +204,7 @@
         g(ENG, inp.eng.grade) + g(HIS, inp.his.grade)) * 0.9);
       var total = att === null ? s : round3(s + att);
       return { u: "중앙대", unit: c[0], lo: total, hi: total, max: att === null ? 900 : 1000, level: LEVEL.EST,
-        note: "중앙대 탐구 변표 미공지: 통합 변표로 가정한 추정값. " + (att === null ? "출결 미입력: 수능 900점 기준(출결 100점 별도)" : "출결 " + att + "점 포함") };
+        note: "중앙대 탐구 변표는 2027 공식 표(가군/나군·다군) 적용. 계산식은 아직 요강 A·B형(국 1.1/1.3, 수 1.3/1.1, 탐 0.6) 미반영, 추정값. " + (att === null ? "출결 미입력: 수능 900점 기준(출결 100점 별도)" : "출결 " + att + "점 포함") };
     });
   }
 

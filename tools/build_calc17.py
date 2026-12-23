@@ -37,8 +37,12 @@ def main():
         "unified": load("unified.json", "general_social_science"),
         "hufs_partial": load("hufs_partial.json"),
         "stdmax": load("stdmax2027.json", "max"),
+        "hufs": load("hufs2027.json"),
+        "chungang_ga": load("chungang_ga.json"),
+        "chungang_na": load("chungang_na_da.json"),
+        "korea": load("korea.json"),
     }
-    for k in ("khu", "konkuk", "unified"):
+    for k in ("khu", "konkuk", "unified", "hufs", "chungang_ga", "chungang_na", "korea"):
         check_full(tables[k], k)
     data = {"univs": UNIVS, "tables": tables}
     js = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
