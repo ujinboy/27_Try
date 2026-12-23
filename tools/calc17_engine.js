@@ -190,21 +190,30 @@
   /* 중앙대 (요강 p.52·56): [국×비×5 + 수×비×5 + 탐합(가산 후)×비×5 + 영어가산 + 한국사가산] × 0.9 + 출결 (출결 100점)
      탐구 변표 미공지 -> 통합 변표로 가정(추정) */
   function chungang(inp, D) {
-    var T = D.tables.chungang_ga, q = inp.inquiry;
+    var T = D.tables.chungang_ga, T2 = D.tables.chungang_na_da || T, q = inp.inquiry;
     var ENG = [100, 98, 95, 92, 86, 75, 64, 58, 50], HIS = [10, 10, 10, 10, 9.6, 9.2, 8.8, 8.4, 8.0];
     var cfg = [["인문대학·사범대학(사탐 5% 가산)", 0.35, 0.30, 0.35, "soc"],
                ["사회과학대학·경영경제대학·간호(인문)", 0.30, 0.40, 0.30, null],
                ["자연계열 전체(과탐 5% 가산)", 0.30, 0.35, 0.35, "sci"]];
     var at = inp.record && inp.record.attendance;
     var att = (at && typeof at.unrecognized_absence === "number") ? (at.unrecognized_absence <= 4 ? 100 : at.unrecognized_absence <= 9 ? 99.5 : 99.0) : null;
-    return cfg.map(function (c) {
-      var t = 0;
-      q.slice(0, 2).forEach(function (x) { t += look(T, x.pct) * (((c[4] === "soc" && !sci(x)) || (c[4] === "sci" && sci(x))) ? 1.05 : 1); });
-      var s = round3((round3(inp.kor.std * c[1] * 5) + round3(inp.mat.std * c[2] * 5) + round3(t * c[3] * 5) +
-        g(ENG, inp.eng.grade) + g(HIS, inp.his.grade)) * 0.9);
-      var total = att === null ? s : round3(s + att);
-      return { u: "중앙대", unit: c[0], lo: total, hi: total, max: att === null ? 900 : 1000, level: LEVEL.EST,
-        note: "중앙대 탐구 변표는 2027 공식 표(가군/나군·다군) 적용. 계산식은 아직 요강 A·B형(국 1.1/1.3, 수 1.3/1.1, 탐 0.6) 미반영, 추정값. " + (att === null ? "출결 미입력: 수능 900점 기준(출결 100점 별도)" : "출결 " + att + "점 포함") };
+    function calcWith(tbl) {
+      return cfg.map(function (c) {
+        var t = 0;
+        q.slice(0, 2).forEach(function (x) { t += look(tbl, x.pct) * (((c[4] === "soc" && !sci(x)) || (c[4] === "sci" && sci(x))) ? 1.05 : 1); });
+        var s = round3((round3(inp.kor.std * c[1] * 5) + round3(inp.mat.std * c[2] * 5) + round3(t * c[3] * 5) +
+          g(ENG, inp.eng.grade) + g(HIS, inp.his.grade)) * 0.9);
+        return att === null ? s : round3(s + att);
+      });
+    }
+    var gaScores = calcWith(T), nadaScores = calcWith(T2);
+    return cfg.map(function (c, i) {
+      var total = gaScores[i], nadaTotal = nadaScores[i];
+      var diff = round3(nadaTotal - total);
+      return { u: "중앙대", unit: c[0] + " [가·나군]", lo: total, hi: total, max: att === null ? 900 : 1000, level: LEVEL.EST,
+        note: "2027 공식 변표(chungang_ga) 적용; 나군 계약정원·다군(chungang_na_da) 환산 " + nadaTotal.toFixed(3) + (diff >= 0 ? " (+" : " (") + diff.toFixed(3) + "). " +
+          "계산식은 아직 요강 A·B형(국 1.1/1.3, 수 1.3/1.1, 탐 0.6) 미반영, 추정값. " +
+          (att === null ? "출결 미입력: 수능 900점 기준(출결 100점 별도)" : "출결 " + att + "점 포함") };
     });
   }
 

@@ -39,11 +39,11 @@ def main():
         "stdmax": load("stdmax2027.json", "max"),
         "hufs": load("hufs2027.json"),
         "chungang_ga": load("chungang_ga.json"),
-        "chungang_na": load("chungang_na_da.json"),
+        "chungang_na_da": load("chungang_na_da.json"),
         "korea": load("korea.json"),
         "yonsei": load("yonsei.json"),
     }
-    for k in ("khu", "konkuk", "unified", "hufs", "chungang_ga", "chungang_na", "korea", "yonsei"):
+    for k in ("khu", "konkuk", "unified", "hufs", "chungang_ga", "chungang_na_da", "korea", "yonsei"):
         check_full(tables[k], k)
     data = {"univs": UNIVS, "tables": tables}
     js = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
