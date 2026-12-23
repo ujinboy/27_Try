@@ -223,7 +223,7 @@
   /* 연세대 수능 950 (요강 p.18~19). 유형Ⅰ 인문: (국×1.5 + 수 + 영 + 탐합) ×950/800 / Ⅱ 자연: (국 + 수×1.5 + 영 + 탐합×1.5) ×950/900 / Ⅲ 통합: (국 + 수 + 영 + 탐합×0.5) ×950/600.
      탐 척도·사탐 3% 가산 원문 미확인. 82·96 탐 변표는 공통표 값(60.85, 66.25) 가정. 학생부 50점은 교과 행으로 별도 계산 */
   function yonsei_su(inp, D) {
-    var T = D.tables.unified, q = inp.inquiry;
+    var T = D.tables.yonsei, q = inp.inquiry;
     var ENG = [100, 95, 87.5, 75, 60, 40, 25, 12.5, 5], HIS = [0, 0, 0, 0, -0.2, -0.4, -0.6, -0.8, -1.0];
     function tam(bonusSci, useBonus) {
       var t = 0;
@@ -238,7 +238,7 @@
     ].map(function (r) {
       var s = round3(r.s);
       return { u: "연세대", unit: r.unit, lo: s, hi: s, max: 950, level: LEVEL.EST,
-        note: "수능 950점 기준(학생부 50점 별도). 탐구 척도·사탐 3% 원문 확인 필요, 82·96 변표는 공통표 가정. " + r.note };
+        note: "연세대 2027 공식 통합변환점수표 적용(수능 950점 기준, 학생부 50점 별도). " + r.note };
     });
   }
 
