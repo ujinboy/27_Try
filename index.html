@@ -9,20 +9,25 @@ body { font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; margin: 
 h1 { font-size: 20px; margin: 0 0 14px; }
 .menu { list-style: none; margin: 0; padding: 0; max-width: 720px; counter-reset: m; }
 .menu li { counter-increment: m; margin-bottom: 10px; }
+.menu li.ref { counter-increment: m 0; }
 .menu a { display: flex; gap: 12px; align-items: flex-start; background: #fff; border: 1px solid #d0d4da; border-left: 4px solid #1f4e79; border-radius: 4px; padding: 12px 14px; color: inherit; text-decoration: none; }
 .menu a:hover { border-color: #1f4e79; }
-.menu a::before { content: counter(m) ")"; flex: 0 0 24px; font-weight: bold; color: #1f4e79; }
+.menu a::before { content: counter(m) ")"; flex: 0 0 36px; font-weight: bold; color: #1f4e79; }
+.menu li.ref a { border-left-color: #8a96a3; background: #fafbfc; }
+.menu li.ref a::before { content: "참고"; flex: 0 0 36px; color: #6b7785; font-size: 12px; padding-top: 1px; }
 .menu b { display: block; color: #1f4e79; margin-bottom: 4px; }
+.menu li.ref b { color: #4d5967; }
 .menu span { color: #666; font-size: 12px; line-height: 1.5; }
 </style>
 </head>
 <body>
 <h1>2027 입시 자료</h1>
 <ol class="menu">
-  <li><a href="baechi17.html"><div><b>정시배치표</b><span>대입닷컴 배치표 17개교. 가군/나군/다군/통합 탭, 대학 선택 필터.</span></div></a></li>
+  <li class="ref"><a href="https://github.com/ujinboy/27_Try/blob/feat/baechi-html/%EC%84%B1%EC%A0%81%EC%9E%85%EB%A0%A5%EA%B0%80%EC%9D%B4%EB%93%9C.md" target="_blank" rel="noopener"><div><b>성적 입력 가이드</b><span>수능 성적표·학교생활기록부 값을 계산기 입력(성적 파일)으로 바꾸는 방법.</span></div></a></li>
   <li><a href="yogang.html"><div><b>입시요강</b><span>17개교 대학별 입시요강 링크 (출처: 정시분석랩).</span></div></a></li>
   <li><a href="calc17.html"><div><b>환산 계산기</b><span>내 성적 입력 후 대학별 환산점수 계산. 성적은 이 기기 안에서만 계산되고 저장 파일로 보관.</span></div></a></li>
-  <li><a href="https://github.com/ujinboy/27_Try/blob/feat/baechi-html/%EC%84%B1%EC%A0%81%EC%9E%85%EB%A0%A5%EA%B0%80%EC%9D%B4%EB%93%9C.md" target="_blank" rel="noopener"><div><b>성적 입력 가이드</b><span>수능 성적표·학교생활기록부 값을 계산기 입력(성적 파일)으로 바꾸는 방법.</span></div></a></li>
+  <li><a href="baechi26.html"><div><b>2026 정시 배치표</b><span>2026 입시결과 기준 백분위 구간표. 가군/나군/다군/통합 탭, 대학 선택 필터. 대학별 백분위 지표는 상이.</span></div></a></li>
+  <li><a href="ipgyul26.html"><div><b>2026 정시 입결</b><span>17개교 2026 정시 입시결과(대학별). 모집인원, 경쟁률, 충원, 지표 원본값. 대학 내부 비교용.</span></div></a></li>
 </ol>
 </body>
 </html>
