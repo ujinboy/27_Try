@@ -42,8 +42,9 @@ def main():
         "chungang_na_da": load("chungang_na_da.json"),
         "korea": load("korea.json"),
         "yonsei": load("yonsei.json"),
+        "sungsil": load("sungsil.json"),
     }
-    for k in ("khu", "konkuk", "unified", "hufs", "chungang_ga", "chungang_na_da", "korea", "yonsei"):
+    for k in ("khu", "konkuk", "unified", "hufs", "chungang_ga", "chungang_na_da", "korea", "yonsei", "sungsil"):
         check_full(tables[k], k)
     data = {"univs": UNIVS, "tables": tables}
     js = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
